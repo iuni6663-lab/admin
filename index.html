@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GURMAN GO | Executive Admin HQ</title>
+    
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/4.1.1/animate.min.css"/>
+
+    <style>
+        :root { --uber-green: #06C167; --uber-black: #000000; --uber-gray: #F6F6F6; }
+        body { font-family: 'Segoe UI', sans-serif; background-color: var(--uber-gray); color: var(--uber-black); overflow: hidden; }
+        .sidebar { width: 260px; height: 100vh; background: white; border-right: 1px solid #E8E8E8; }
+        .nav-link { display: flex; align-items: center; gap: 12px; padding: 14px 24px; color: #5E5E5E; font-weight: 600; cursor: pointer; transition: 0.2s; border-left: 4px solid transparent; }
+        .nav-link.active { background: #F9F9F9; color: black; border-left-color: var(--uber-green); }
+        .content-area { flex: 1; height: 100vh; overflow-y: auto; padding: 40px; }
+        .stat-card { background: white; padding: 20px; border-radius: 12px; border: 1px solid #E8E8E8; }
+        .u-table thead { background: var(--uber-black); color: white; }
+        .u-table th { padding: 14px; font-size: 11px; text-transform: uppercase; text-align: left; }
+        .u-table td { padding: 14px; border-bottom: 1px solid #F0F0F0; background: white; font-size: 13px; }
+        .status-pill { padding: 4px 10px; border-radius: 4px; font-size: 10px; font-weight: 800; text-transform: uppercase; }
+        .st-new { background: #E6F9F0; color: #06C167; }
+        .st-preparing { background: #FFF4E5; color: #FFB017; }
+        .st-on_way { background: #E5F0FF; color: #007AFF; }
+        .st-delivered { background: #F0F0F0; color: #5E5E5E; }
+        .overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.7); backdrop-filter: blur(4px); display: none; z-index: 5000; align-items: center; justify-content: center; }
+    </style>
+</head>
+<body class="flex">
+
+    <aside class="sidebar flex flex-col">
+        <div class="p-8">
+            <h1 class="text-2xl font-black italic tracking-tighter">GURMAN <span class="text-[#06C167]">GO</span></h1>
+            <p class="text-[10px] text-gray-400 font-bold uppercase mt-1">Global Admin v4.0</p>
+        </div>
+        <nav class="flex-1">
+            <div onclick="showSection('orders')" class="nav-link active" id="nav-orders"><i class="fas fa-receipt w-5"></i> Buyurtmalar</div>
+            <div onclick="showSection('menu')" class="nav-link" id="nav-menu"><i class="fas fa-utensils w-5"></i> Menyu Boshqaruvi</div>
+            <div onclick="showSection('analytics')" class="nav-link" id="nav-analytics"><i class="fas fa-chart-pie w-5"></i> Statistika</div>
+        </nav>
+        <div class="p-6 border-t text-[10px] text-gray-400 font-bold">Tizim Online: 2026</div>
+    </aside>
+
+    <main class="content-area">
+        
+        <section id="sec-orders" class="animate__animated animate__fadeIn">
+            <div class="flex justify-between items-end mb-8">
+                <div>
+                    <h2 class="text-4xl font-black">Buyurtmalar</h2>
+                    <p class="text-gray-500">Real-vaqtdagi jarayon nazorati</p>
+                </div>
+                <div class="stat-card !py-2 !px-8">
+                    <p class="text-[10px] font-bold text-gray-400 uppercase tracking-widest">Umumiy Kassa</p>
+                    <p id="total-revenue" class="text-2xl font-black text-[#06C167]">0 s.</p>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-4 gap-4 mb-8">
+                <div class="stat-card">
+                    <p class="text-2xl font-black" id="count-new">0</p>
+                    <p class="text-[10px] text-gray-400 font-bold uppercase">Yangi</p>
+                </div>
+                <div class="stat-card">
+                    <p class="text-2xl font-black text-orange-500" id="count-preparing">0</p>
+                    <p class="text-[10px] text-gray-400 font-bold uppercase">Tayyorlanmoqda</p>
+                </div>
+                <div class="stat-card">
+                    <p class="text-2xl font-black text-blue-500" id="count-on_way">0</p>
+                    <p class="text-[10px] text-gray-400 font-bold uppercase">Yo'lda (Kuryer)</p>
+                </div>
+                <div class="stat-card">
+                    <p class="text-2xl font-black text-gray-400" id="count-delivered">0</p>
+                    <p class="text-[10px] text-gray-400 font-bold uppercase">Yetkazildi</p>
+                </div>
+            </div>
+
+            <div class="rounded-xl border border-gray-200 overflow-hidden shadow-sm">
+                <table class="u-table w-full border-collapse">
+                    <thead>
+                        <tr>
+                            <th>Mijoz / Telefon</th>
+                            <th>Taomlar</th>
+                            <th>Kuryer</th>
+                            <th>Manzil</th>
+                            <th>Jami Narx</th>
+                            <th>Status</th>
+                            <th>Amallar</th>
+                        </tr>
+                    </thead>
+                    <tbody id="orders-tbody"></tbody>
+                </table>
+            </div>
+        </section>
+
+        <section id="sec-menu" class="hidden animate__animated animate__fadeIn">
+            <div class="flex justify-between items-center mb-10">
+                <h2 class="text-4xl font-black">Menyu Boshqaruvi</h2>
+                <button onclick="openModal('modal-add-food')" class="bg-black text-white px-8 py-3 rounded-lg font-bold hover:bg-[#222]">YANGI TAOM QO'SHISH</button>
+            </div>
+            <div id="menu-grid" class="grid grid-cols-1 md:grid-cols-3 gap-6"></div>
+        </section>
+
+        <section id="sec-analytics" class="hidden animate__animated animate__fadeIn">
+            <h2 class="text-4xl font-black mb-10">Savdo Analitikasi</h2>
+            <div class="grid grid-cols-2 gap-8">
+                <div class="bg-white p-8 rounded-2xl border border-gray-200">
+                    <h4 class="font-bold mb-6 italic">Haftalik Sotuv Grafigi</h4>
+                    <canvas id="revenueChart"></canvas>
+                </div>
+                <div class="bg-white p-8 rounded-2xl border border-gray-200">
+                    <h4 class="font-bold mb-6 italic">Kategoriyalar Ulushi</h4>
+                    <canvas id="categoryChart"></canvas>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <div id="modal-add-food" class="overlay">
+        <div class="bg-white w-[450px] p-10 rounded-2xl animate__animated animate__zoomIn shadow-2xl">
+            <h3 class="text-2xl font-black mb-6">Taom Ma'lumotlari</h3>
+            <div class="space-y-4">
+                <input type="text" id="food-name" placeholder="Taom nomi" class="w-full p-4 bg-gray-50 rounded-xl outline-none border-2 border-transparent focus:border-[#06C167]">
+                <input type="number" id="food-price" placeholder="Narxi (so'm)" class="w-full p-4 bg-gray-50 rounded-xl outline-none border-2 border-transparent focus:border-[#06C167]">
+                <select id="food-cat" class="w-full p-4 bg-gray-50 rounded-xl outline-none">
+                    <option value="fastfood">🍔 Burger & Fastfood</option>
+                    <option value="milliy">🥘 Milliy Taomlar</option>
+                    <option value="ichimlik">🥤 Ichimliklar</option>
+                    <option value="shirinlik">🍰 Dessertlar</option>
+                </select>
+                <input type="text" id="food-img" placeholder="Rasm URL (Internetdan link)" class="w-full p-4 bg-gray-50 rounded-xl outline-none">
+                <div class="flex gap-4 pt-6">
+                    <button onclick="closeModal('modal-add-food')" class="flex-1 font-bold text-gray-400">BEKOR QILISH</button>
+                    <button id="btn-save-menu" class="flex-2 bg-[#06C167] text-white px-10 py-4 rounded-xl font-black">TASDIQLASH</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+        import { getDatabase, ref, onValue, update, remove, push, set } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-database.js";
+
+        const firebaseConfig = { databaseURL: "https://motm-68a76-default-rtdb.firebaseio.com" };
+        const app = initializeApp(firebaseConfig);
+        const db = getDatabase(app);
+
+        // 1. NAVIGATION
+        window.showSection = (id) => {
+            document.querySelectorAll('main > section').forEach(s => s.classList.add('hidden'));
+            document.getElementById('sec-' + id).classList.remove('hidden');
+            document.querySelectorAll('.nav-link').forEach(l => l.classList.remove('active'));
+            document.getElementById('nav-' + id).classList.add('active');
+            if(id === 'analytics') initCharts();
+        };
+        window.openModal = (id) => document.getElementById(id).style.display = 'flex';
+        window.closeModal = (id) => document.getElementById(id).style.display = 'none';
+
+        // 2. LIVE ORDERS & COURIERS
+        onValue(ref(db, 'food_orders'), (snapshot) => {
+            const tbody = document.getElementById('orders-tbody');
+            tbody.innerHTML = '';
+            let stats = { new: 0, preparing: 0, on_way: 0, delivered: 0, revenue: 0 };
+
+            if(!snapshot.exists()) return;
+
+            snapshot.forEach((child) => {
+                const order = child.val();
+                const id = child.key;
+                
+                stats[order.status]++;
+                if(order.status === 'delivered') {
+                    stats.revenue += parseInt(order.total.replace(/\D/g, '') || 0);
+                }
+
+                const items = order.items.map(i => `<span class="block text-[10px] font-bold text-gray-600">• ${i.name} x${i.qty}</span>`).join('');
+                
+                tbody.innerHTML += `
+                    <tr>
+                        <td>
+                            <div class="font-black text-sm">${order.customer.name}</div>
+                            <div class="text-[10px] text-[#06C167] font-bold">${order.customer.phone}</div>
+                        </td>
+                        <td>${items}</td>
+                        <td>
+                            <div class="flex items-center gap-2">
+                                <div class="w-2 h-2 rounded-full ${order.courier_name ? 'bg-blue-500 animate-pulse' : 'bg-gray-200'}"></div>
+                                <span class="text-xs font-bold ${order.courier_name ? 'text-blue-600' : 'text-gray-300'}">
+                                    ${order.courier_name || 'Kutilmoqda...'}
+                                </span>
+                            </div>
+                        </td>
+                        <td class="text-[10px] text-gray-400 max-w-[120px] italic">${order.customer.address}</td>
+                        <td class="font-black text-sm">${order.total}</td>
+                        <td><span class="status-pill st-${order.status}">${order.status}</span></td>
+                        <td>
+                            <div class="flex gap-1">
+                                <button onclick="changeSt('${id}', 'preparing')" title="Oshxonaga yuborish" class="w-8 h-8 rounded bg-orange-100 text-orange-600 hover:bg-orange-600 hover:text-white transition"><i class="fas fa-fire"></i></button>
+                                <button onclick="changeSt('${id}', 'delivered')" title="Yopish" class="w-8 h-8 rounded bg-green-100 text-green-600 hover:bg-green-600 hover:text-white transition"><i class="fas fa-check"></i></button>
+                                <button onclick="delOrd('${id}')" title="O'chirish" class="w-8 h-8 rounded bg-gray-100 text-gray-400 hover:bg-red-600 hover:text-white transition"><i class="fas fa-trash"></i></button>
+                            </div>
+                        </td>
+                    </tr>
+                `;
+            });
+
+            document.getElementById('count-new').innerText = stats.new;
+            document.getElementById('count-preparing').innerText = stats.preparing;
+            document.getElementById('count-on_way').innerText = stats.on_way;
+            document.getElementById('count-delivered').innerText = stats.delivered;
+            document.getElementById('total-revenue').innerText = stats.revenue.toLocaleString() + " s.";
+        });
+
+        window.changeSt = (id, st) => update(ref(db, `food_orders/${id}`), { status: st });
+        window.delOrd = (id) => confirm("O'chirilsinmi?") && remove(ref(db, `food_orders/${id}`));
+
+        // 3. MENU MANAGEMENT
+        onValue(ref(db, 'menu_items'), (snapshot) => {
+            const grid = document.getElementById('menu-grid');
+            grid.innerHTML = '';
+            snapshot.forEach((child) => {
+                const item = child.val();
+                grid.innerHTML += `
+                    <div class="stat-card group">
+                        <img src="${item.img}" class="w-full h-32 object-cover rounded-lg mb-4 group-hover:scale-105 transition">
+                        <h4 class="font-bold">${item.name}</h4>
+                        <p class="text-[#06C167] font-black">${item.price.toLocaleString()} s.</p>
+                        <button onclick="delMenu('${child.key}')" class="mt-4 text-[10px] font-bold text-red-400 hover:text-red-600 uppercase tracking-tighter"><i class="fas fa-trash mr-1"></i> O'chirish</button>
+                    </div>
+                `;
+            });
+        });
+
+        document.getElementById('btn-save-menu').onclick = async () => {
+            const name = document.getElementById('food-name').value;
+            const price = document.getElementById('food-price').value;
+            const cat = document.getElementById('food-cat').value;
+            const img = document.getElementById('food-img').value;
+
+            if(name && price) {
+                const newRef = push(ref(db, 'menu_items'));
+                await set(newRef, { name, price: parseInt(price), category: cat, img: img || "https://via.placeholder.com/300", rating: 5.0 });
+                closeModal('modal-add-food');
+            }
+        };
+
+        window.delMenu = (id) => confirm("Menyudan o'chirish?") && remove(ref(db, `menu_items/${id}`));
+
+        // 4. CHARTS
+        function initCharts() {
+            const ctx1 = document.getElementById('revenueChart').getContext('2d');
+            new Chart(ctx1, {
+                type: 'line',
+                data: {
+                    labels: ['Du', 'Se', 'Ch', 'Pa', 'Ju', 'Sha', 'Ya'],
+                    datasets: [{ label: 'Savdo', data: [5, 12, 8, 15, 20, 25, 30], borderColor: '#06C167', tension: 0.4 }]
+                }
+            });
+
+            const ctx2 = document.getElementById('categoryChart').getContext('2d');
+            new Chart(ctx2, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Fastfood', 'Milliy', 'Ichimlik'],
+                    datasets: [{ data: [60, 25, 15], backgroundColor: ['#000', '#06C167', '#FFB017'] }]
+                }
+            });
+        }
+    </script>
+</body>
+</html>
